@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Matili Technical Institution - Feedback System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+/* Global */
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(120deg,#003399,#0055cc,#0077ff);
+    min-height: 100vh;
+    margin: 0; color: #fff;
+}
+header {
+    text-align: center;
+    padding: 20px;
+    background: rgba(0,0,0,0.3);
+}
+.logo {
+    width: 85px; height: 85px;
+    background: #fff; border-radius: 50%;
+    display: inline-block; margin-bottom: 5px;
+}
+
+/* Containers */
+.container {
+    width: 90%; max-width: 450px;
+    background: #ffffffd9; color: black;
+    margin: 25px auto; padding: 25px;
+    border-radius: 12px;
+    animation: fade 0.6s ease-in;
+}
+@keyframes fade { from{opacity:0;transform:translateY(20px);} to{opacity:1;} }
+
+button {
+    width: 100%; padding: 12px;
+    margin-top: 10px;
+    background: #003399;
+    color: white; border: none;
+    border-radius: 8px; font-size: 17px;
+    cursor: pointer; transition: 0.3s;
+}
+button:hover { background: #001a66; transform: scale(1.03); }
+
+input, select, textarea {
+    width: 100%; padding: 12px;
+    border-radius: 8px; border: 1px solid #666;
+    margin-top: 10px;
+}
+
+/* Stars */
+.stars span {
+    font-size: 32px; cursor: pointer;
+    padding: 3px; transition: 0.2s;
+}
+.stars span:hover { transform: scale(1.3); }
+
+/* Table */
+table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+th, td { border: 1px solid #333; padding: 10px; text-align: center; }
+
+.hidden { display: none; }
+footer { text-align: center; font-size: 13px; margin-bottom: 10px; }
+.search { padding: 8px; width: 100%; border-radius: 6px; margin-bottom: 10px; }
+.admin-btns { display: flex; gap: 10px; }
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo"></div>
+    <h2>Matili Technical Institution<br>Feedback System</h2>
+</header>
+
+<!-- Home Page -->
+<div id="home" class="container">
+    <h3>Login As</h3>
+    <button onclick="showStudentLogin()">Student</button>
+    <button onclick="showAdminLogin()">Admin</button>
+</div>
+
+<!-- Student Login -->
+<div id="studentLogin" class="container hidden">
+    <h3>Student Login</h3>
+    <input type="text" id="studentID" placeholder="Admission No. (e.g MTI-123)">
+    <button onclick="studentProceed()">Proceed</button>
+    <button onclick="goHome()">Back</button>
+</div>
+
+<!-- Feedback Form -->
+<div id="feedbackForm" class="container hidden">
+    <h3>Feedback Form</h3>
+    <input type="text" id="name" placeholder="Full Name">
+    <select id="department">
+        <option value="ICT">ICT Department</option>
+        <option value="Engineering">Engineering Department</option>
+        <option value="Business">Business Department</option>
+    </select>
+    <textarea id="feedback" placeholder="Enter feedback..."></textarea>
+
+    <label><b>Rate Service:</b></label>
+    <div class="stars" id="ratingStars">
+        <span onclick="setRating(1)">😡</span>
+        <span onclick="setRating(2)">☹️</span>
+        <span onclick="setRating(3)">😐</span>
+        <span onclick="setRating(4)">🙂</span>
+        <span onclick="setRating(5)">🤩</span>
+    </div>
+
+    <button onclick="saveFeedback()">Submit</button>
+    <button onclick="goHome()">Cancel</button>
+</div>
+
+<!-- Admin Login -->
+<div id="adminLogin" class="container hidden">
+    <h3>Admin Login</h3>
+    <input type="password" id="adminPass" placeholder="Password">
+    <button onclick="adminAccess()">Login</button>
+    <button onclick="goHome()">Back</button>
+</div>
+
+<!-- Admin Dashboard -->
+<div id="dashboard" class="container hidden">
+    <h3>Admin Dashboard</h3>
+    
+    <input type="text" class="search" id="searchBox" placeholder="Search student..." onkeyup="searchTable()">
+
+    <table id="dataTable">
+        <tr><th>Name</th><th>Department</th><th>Feedback</th><th>Rating</th></tr>
+    </table>
+
+    <div class="admin-btns">
+        <button onclick="downloadExcel()">📥 Excel</button>
+        <button onclick="window.print()">🖨 Print</button>
+    </div>
+    <button onclick="logOut()">Logout</button>
+</div>
+
+<footer>© 2025 Matili Technical Institution</footer>
+
+<script>
+let ratingValue = 0;
+
+function hideAll(){
+    document.querySelectorAll('.container').forEach(div=> div.classList.add('hidden'));
+}
+function goHome(){ hideAll(); document.getElementById('home').classList.remove('hidden'); }
+function showStudentLogin(){ hideAll(); document.getElementById('studentLogin').classList.remove('hidden'); }
+function showAdminLogin(){ hideAll(); document.getElementById('adminLogin').classList.remove('hidden'); }
+
+// STUDENT LOGIN VALIDATION
+function studentProceed(){
+    let id = document.getElementById("studentID").value.trim();
+    if(!/^(MTI)-\d{3}$/i.test(id)){
+        alert("Invalid ID format! Use MTI-123");
+        return;
+    }
+    hideAll();
+    document.getElementById('feedbackForm').classList.remove('hidden');
+}
+
+// RATING
+function setRating(num){ ratingValue = num; }
+
+// SAVE FEEDBACK LOCALLY
+function saveFeedback(){
+    let name = document.getElementById("name").value;
+    let dept = document.getElementById("department").value;
+    let feed = document.getElementById("feedback").value;
+
+    if(name=="" || feed=="" || ratingValue==0){
+        alert("Fill all fields & select rating!");
+        return;
+    }
+
+    let feedbackList = JSON.parse(localStorage.getItem("feedbackData") || "[]");
+    feedbackList.push({name, dept, feed, rating: ratingValue});
+    localStorage.setItem("feedbackData", JSON.stringify(feedbackList));
+
+    alert("✅ Feedback Submitted Successfully");
+    goHome();
+}
+
+// ADMIN LOGIN
+function adminAccess(){
+    if(document.getElementById("adminPass").value == "2001"){
+        loadTable();
+        hideAll();
+        document.getElementById('dashboard').classList.remove('hidden');
+    }else alert("❌ Wrong Password");
+}
+
+// LOAD DATA TO TABLE
+function loadTable(){
+    let table = document.getElementById("dataTable");
+    table.innerHTML = "<tr><th>Name</th><th>Department</th><th>Feedback</th><th>Rating</th></tr>";
+    let feedbackList = JSON.parse(localStorage.getItem("feedbackData") || "[]");
+
+    feedbackList.forEach(x=>{
+        table.innerHTML += `<tr><td>${x.name}</td><td>${x.dept}</td><td>${x.feed}</td><td>${x.rating} ⭐</td></tr>`;
+    });
+}
+
+// SEARCH FILTER
+function searchTable(){
+    let keyword = document.getElementById("searchBox").value.toLowerCase();
+    document.querySelectorAll("#dataTable tr").forEach((row,i)=>{
+        if(i===0) return;
+        row.style.display = row.innerText.toLowerCase().includes(keyword)?"":"none";
+    });
+}
+
+// DOWNLOAD EXCEL
+function downloadExcel(){
+    let data = JSON.parse(localStorage.getItem("feedbackData") || "[]");
+    if(data.length===0){ alert("No data!"); return; }
+
+    let csv = "Name,Department,Feedback,Rating\n";
+    data.forEach(x=> csv += `${x.name},${x.dept},${x.feed},${x.rating}\n`);
+    
+    let lin = document.createElement("a");
+    lin.href = URL.createObjectURL(new Blob([csv]));
+    lin.download = "FeedbackReport.csv";
+    lin.click();
+}
+
+// LOGOUT
+function logOut(){ goHome(); }
+</script>
+
+</body>
+</html>
